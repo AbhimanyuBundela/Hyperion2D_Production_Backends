@@ -1,0 +1,7 @@
+#include "Engine/Math/Vec2.h"
+#include "Engine/World/World.h"
+#include "Engine/Animation/Animation.h"
+#include "Engine/Input/InputSystem.h"
+#include "Engine/Physics/Box2DPhysicsWorld.h"
+#include <cassert>
+int main(){using namespace h2d;Vec2 a{3,4};assert(a.Length()==5);World w;auto e=w.Create();assert(w.Alive(e));w.Destroy(e);assert(!w.Alive(e));AnimationClip c{{{{0,0,1,1},.1f},{{1,0,1,1},.1f}},true};Animator an;TickAnimator(an,c,.11f);assert(an.frame==1);InputSystem input;input.BeginFrame();input.Set(Action::Jump,1,true);assert(input.Get(Action::Jump).pressed);input.BeginFrame();assert(input.Get(Action::Jump).down&&!input.Get(Action::Jump).pressed);Box2DPhysicsWorld physics({0,0});BodyID wall=physics.CreateBoxBody({BodyType::Static,{2,0},0},{{.5f,2},1,.3f,Collision::World,~0ull,false});auto hit=physics.RayCast({0,0},{4,0},Collision::World);assert(hit.hit&&hit.body==wall);assert(physics.OverlapBox({1.5f,-.5f,1,1},Collision::World));return 0;}

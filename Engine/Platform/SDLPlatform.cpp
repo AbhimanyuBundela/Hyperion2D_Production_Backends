@@ -1,0 +1,11 @@
+#include "SDLPlatform.h"
+#include "Engine/Core/Log.h"
+#include <SDL3/SDL.h>
+namespace h2d {
+SDLPlatform::~SDLPlatform(){Shutdown();}
+bool SDLPlatform::Initialize(const char* title,int w,int h){if(initialized_)return true;if(!SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMEPAD)){Log(LogLevel::Error,SDL_GetError());return false;}window_=SDL_CreateWindow(title,w,h,SDL_WINDOW_RESIZABLE|SDL_WINDOW_HIGH_PIXEL_DENSITY);if(!window_){Log(LogLevel::Error,SDL_GetError());SDL_Quit();return false;}initialized_=true;return true;}
+void SDLPlatform::Shutdown(){if(window_)SDL_DestroyWindow(window_);window_=nullptr;if(initialized_)SDL_Quit();initialized_=false;}
+static void Key(InputSystem& i,SDL_Scancode s,bool down){switch(s){case SDL_SCANCODE_A:case SDL_SCANCODE_LEFT:i.Set(Action::MoveLeft,down?-1.f:0.f,down);break;case SDL_SCANCODE_D:case SDL_SCANCODE_RIGHT:i.Set(Action::MoveRight,down?1.f:0.f,down);break;case SDL_SCANCODE_W:case SDL_SCANCODE_UP:i.Set(Action::MoveUp,down?-1.f:0.f,down);break;case SDL_SCANCODE_S:case SDL_SCANCODE_DOWN:i.Set(Action::MoveDown,down?1.f:0.f,down);break;case SDL_SCANCODE_SPACE:i.Set(Action::Jump,down?1.f:0.f,down);break;case SDL_SCANCODE_J:case SDL_SCANCODE_LCTRL:i.Set(Action::Fire,down?1.f:0.f,down);break;case SDL_SCANCODE_C:i.Set(Action::Crouch,down?1.f:0.f,down);break;case SDL_SCANCODE_ESCAPE:i.Set(Action::Pause,down?1.f:0.f,down);break;default:break;}}
+void SDLPlatform::GetDrawableSize(int& w,int& h)const{w=h=0;if(window_)SDL_GetWindowSizeInPixels(window_,&w,&h);}
+bool SDLPlatform::PumpEvents(InputSystem& input){SDL_Event e;while(SDL_PollEvent(&e)){if(e.type==SDL_EVENT_QUIT)return false;if(e.type==SDL_EVENT_KEY_DOWN&&!e.key.repeat)Key(input,e.key.scancode,true);if(e.type==SDL_EVENT_KEY_UP)Key(input,e.key.scancode,false);if(e.type==SDL_EVENT_GAMEPAD_BUTTON_DOWN||e.type==SDL_EVENT_GAMEPAD_BUTTON_UP){bool d=e.type==SDL_EVENT_GAMEPAD_BUTTON_DOWN;switch(e.gbutton.button){case SDL_GAMEPAD_BUTTON_SOUTH:input.Set(Action::Jump,d?1.f:0.f,d);break;case SDL_GAMEPAD_BUTTON_WEST:input.Set(Action::Fire,d?1.f:0.f,d);break;case SDL_GAMEPAD_BUTTON_DPAD_LEFT:input.Set(Action::MoveLeft,d?-1.f:0.f,d);break;case SDL_GAMEPAD_BUTTON_DPAD_RIGHT:input.Set(Action::MoveRight,d?1.f:0.f,d);break;default:break;}}}return true;}
+}
