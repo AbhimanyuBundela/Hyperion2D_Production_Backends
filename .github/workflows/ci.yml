@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, 'maintenance/**']
   pull_request:
-    branches: [main]
+    branches: [main, 'maintenance/**']
 
 permissions:
   contents: read
@@ -36,7 +36,6 @@ jobs:
         if: runner.os == 'Windows'
         run: cmake -S . -B build -A x64 -DH2D_BUILD_EDITOR=ON -DH2D_BUILD_TESTS=ON
 
-      # Build the engine, game, editor, scene preview, and both test executables.
       - name: Build
         run: cmake --build build --config Release --parallel
 
