@@ -2,9 +2,9 @@ name: CMake CI
 
 on:
   push:
-    branches: [main, 'maintenance/**']
+    branches: [main, Test]
   pull_request:
-    branches: [main, 'maintenance/**']
+    branches: [main, Test]
 
 permissions:
   contents: read

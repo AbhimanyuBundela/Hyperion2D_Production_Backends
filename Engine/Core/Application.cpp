@@ -45,5 +45,5 @@ void Application::Render(){
  renderer_->SubmitRect({{20,20,300,44},{20,24,32,230},100,true});renderer_->SubmitRect({{30,30,grounded_?180.f:100.f,24},grounded_?Color{64,210,150,255}:Color{255,190,80,255},101,true});
  renderer_->Flush(camera_);renderer_->EndFrame();
 }
-int Application::Run(int maxFrames){double previous=ClockSeconds(),acc=0;constexpr double fixed=1.0/60.0;int frames=0;while(running_&&(maxFrames<=0||frames<maxFrames)){double now=ClockSeconds();double dt=std::min(now-previous,.25);previous=now;input_.BeginFrame();if(!platform_->PumpEvents(input_))running_=false;if(input_.Get(Action::Pause).pressed)running_=false;acc+=dt;int steps=0;while(acc>=fixed&&steps<5){FixedUpdate((float)fixed);acc-=fixed;++steps;}Render();++frames;}return 0;}
+int Application::Run(int maxFrames){double previous=ClockSeconds(),acc=0;constexpr double fixed=1.0/60.0;int frames=0;while(running_&&(maxFrames<=0||frames<maxFrames)){double now=ClockSeconds();double dt=std::min(now-previous,.25);previous=now;input_.BeginFrame();if(!platform_->PumpEvents(input_))running_=false;if(input_.Get(Action::Pause).pressed)running_=false;acc+=dt;int steps=0;while(acc>=fixed&&steps<5){FixedUpdate((float)fixed);acc-=fixed;++steps;}audio_->Update();Render();++frames;}return 0;}
 }

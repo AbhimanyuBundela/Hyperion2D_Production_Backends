@@ -3,6 +3,7 @@
 #include "Engine/Animation/Animation.h"
 #include "Engine/Input/InputSystem.h"
 #include "Engine/Physics/Box2DPhysicsWorld.h"
+#include "Engine/Audio/AudioSystem.h"
 #include "Game/CharacterMotor2D.h"
 #include <cassert>
 #include <cmath>
@@ -48,5 +49,15 @@ int main(){
     assert(motor.body==0&&!motor.grounded);
     motor.Tick(1.0f/60.0f,1.0f,true,true,movementPhysics);
     assert(motor.velocity.LengthSq()==0.0f);
+
+    NullAudioSystem nullAudio;
+    SoundHandle sound=nullAudio.LoadSound("test.wav");
+    assert(sound);
+    VoiceID voice=nullAudio.PlayOneShot(sound,1.0f,AudioBus::Sfx);
+    assert(voice!=0);
+    nullAudio.Update();
+    nullAudio.Stop(voice);
+    nullAudio.UnloadSound(sound);
+    nullAudio.SetMasterVolume(0.5f);
     return 0;
 }
