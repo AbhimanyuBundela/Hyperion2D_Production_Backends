@@ -1,6 +1,6 @@
 # Hyperion2D
 
-Hyperion2D is a 2D game engine and editor built with C++. It includes a real-time game runtime, a visual scene editor, a separate scene preview application, and engine systems for rendering, physics, input, audio, assets, and world entities.
+Hyperion2D is a 2D game engine and visual scene editor built with C++. It provides a real-time game runtime, in-editor scene simulation, and engine systems for rendering, physics, input, audio, assets, and world entities.
 
 ## Features
 
@@ -46,25 +46,28 @@ Hyperion2D is a 2D game engine and editor built with C++. It includes a real-tim
 - Configure physics body type, gravity scale, damping, friction, restitution, and sensor state.
 - Configure player movement speed and jump impulse.
 - Arrange entities directly in the scene viewport.
+- Preserve scene aspect ratio when the viewport is resized.
+- Zoom the scene view with the mouse wheel.
+- Convert screen and world coordinates for accurate selection and entity placement.
 
-### Scene preview
+### In-editor scene runtime
 
-- Launch the saved project in a separate preview application from the editor.
-- Load project textures and entity transforms from the saved project.
+- Start, pause, resume, step, and stop scene simulation without leaving the editor.
+- Run physics on a runtime copy of the authored scene.
+- Keep saved editor data unchanged during simulation.
 - Simulate configured Box2D rigid bodies and colliders.
 - Run player movement and jumping for entities with the Player Controller component.
 - Fixed-step physics simulation.
-- Follow-player camera with smoothing.
-- Toggle between follow-camera and free-camera behavior.
-- Zoom the view with the mouse wheel.
+- Smooth camera tracking using Camera2D or Player Controller entities.
+- Clamp camera movement to scene boundaries.
+- Fit the scene to the available viewport while preserving its aspect ratio.
+- Zoom the runtime view with the mouse wheel.
 
 ## Applications
 
-The repository builds three main applications:
-
-- **Hyperion2DGame** — the playable engine sample demonstrating physics-based character movement and jumping.
-- **Hyperion2DEditor** — the visual project and scene editor.
-- **Hyperion2DPreview** — the standalone runtime used to preview editor-authored scenes.
+- **Hyperion2DGame** — playable engine sample demonstrating physics-based character movement and jumping.
+- **Hyperion2DEditor** — visual project editor and in-editor scene runtime.
+- **Hyperion2DPreview** — standalone scene preview application.
 
 ## Build
 
@@ -74,7 +77,7 @@ The repository builds three main applications:
 - A C++ compiler with C++20 support
 - Git
 - Ninja or an available native build system
-- Internet access for the first configure, so CMake can retrieve the third-party dependencies
+- Internet access for the first configure, so CMake can retrieve third-party dependencies
 
 ### Configure and build
 
@@ -114,7 +117,7 @@ Executable locations depend on the selected generator and build configuration. W
 
 On Windows with a multi-configuration Visual Studio generator, executables are placed under the corresponding configuration directory, such as `build\\Game\\Release` and `build\\Editor\\Release`.
 
-## Getting started with the editor
+## Getting started
 
 1. Build the repository and launch **Hyperion2DEditor**.
 2. In Project Manager, choose a project folder and name, then select **Create Project**. To continue an existing project, enter its folder and select **Open Project**.
@@ -123,7 +126,7 @@ On Windows with a multi-configuration Visual Studio generator, executables are p
 5. Select the imported asset and assign it in Inspector, or drag the asset into the scene viewport.
 6. Edit the entity's transform and components in Inspector. You can also move entities by dragging them in the viewport.
 7. Select **Save Project** to persist your changes.
-8. Select **Play Scene** to save and launch the project in Hyperion2DPreview.
+8. Select **Play** in the editor toolbar to run the scene. Use **Pause**, **Resume**, **Step**, and **Stop** to control simulation.
 
 Projects contain a `Project.h2d` file and an `Assets` directory. Imported texture files are copied into the project so the project can refer to them using project-relative paths.
 
@@ -138,21 +141,19 @@ Projects contain a `Project.h2d` file and an `Assets` directory. Imported textur
 
 The game sample also accepts gamepad D-pad movement and the south face button for jumping.
 
-### Scene preview
+### Editor scene runtime
 
-- **A / D** — move the player
+- **A / Left Arrow** — move left
+- **D / Right Arrow** — move right
 - **Space** — jump
-- **F** — toggle player-follow camera
-- **Mouse wheel** — zoom
-- **Arrow keys** — move the player while following; pan the camera in free-camera mode
-- **Escape** — close the preview
+- **Mouse wheel** — zoom the scene viewport
 
 ## Architecture
 
 The engine exposes backend-independent interfaces for rendering, physics, audio, and platform input. SDL3, Box2D, and miniaudio are implemented behind those interfaces, keeping game-facing code separate from the underlying libraries.
 
-The editor and preview are separate applications. The editor manages project data and scene authoring; the preview loads the saved project and runs its supported physics and player-controller components.
+The editor manages project data and scene authoring. Its runtime creates a separate simulation copy, so stopping a scene discards runtime changes and restores the authored editor scene.
 
 ## Current scope
 
-The editor and preview provide project management, texture-based scene authoring, component configuration, and a basic physics-driven scene runtime. The repository is an actively developed engine foundation; features listed above describe the functionality currently present in the source.
+The engine provides core 2D rendering, physics, input, audio, character movement, project management, texture-based scene authoring, and an in-editor physics-driven scene runtime.

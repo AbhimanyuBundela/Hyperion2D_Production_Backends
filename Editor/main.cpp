@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cmath>
 #include "ProjectData.h"
 #include "SceneRuntime.h"
 #include "TextureLoader.h"

@@ -7,7 +7,7 @@ add_library(HyperionImGui STATIC
   ${imgui_SOURCE_DIR}/backends/imgui_impl_sdlrenderer3.cpp)
 target_include_directories(HyperionImGui PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends)
 target_link_libraries(HyperionImGui PUBLIC SDL3::SDL3)
-add_executable(Hyperion2DEditor main.cpp ProjectData.cpp TextureLoader.cpp SceneRuntime.cpp)
+add_executable(Hyperion2DEditor main.cpp ProjectData.cpp TextureLoader.cpp SceneRuntime.cpp SceneCamera.cpp)
 target_link_libraries(Hyperion2DEditor PRIVATE HyperionImGui SDL3::SDL3 box2d)
 target_include_directories(Hyperion2DEditor PRIVATE ${PROJECT_SOURCE_DIR} ${stb_SOURCE_DIR})
 target_compile_definitions(Hyperion2DEditor PRIVATE SDL_MAIN_HANDLED)
@@ -29,6 +29,12 @@ if(H2D_BUILD_TESTS)
     $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG>
     $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
   add_test(NAME Hyperion2DEditorSceneRuntimeTests COMMAND Hyperion2DEditorSceneRuntimeTests)
+  add_executable(Hyperion2DEditorSceneCameraTests scene_camera_tests.cpp SceneCamera.cpp)
+  target_include_directories(Hyperion2DEditorSceneCameraTests PRIVATE ${PROJECT_SOURCE_DIR})
+  target_compile_options(Hyperion2DEditorSceneCameraTests PRIVATE
+    $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG>
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
+  add_test(NAME Hyperion2DEditorSceneCameraTests COMMAND Hyperion2DEditorSceneCameraTests)
 endif()
 
 add_executable(Hyperion2DPreview PreviewMain.cpp ProjectData.cpp TextureLoader.cpp)
