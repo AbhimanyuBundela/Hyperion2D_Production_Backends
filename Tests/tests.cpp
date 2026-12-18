@@ -7,15 +7,44 @@
 #include "Game/CharacterMotor2D.h"
 #include <cassert>
 #include <cmath>
+#include <stdexcept>
 int main(){
     using namespace h2d;
     Vec2 a{3,4};
     assert(a.Length()==5);
     World world;
+    Entity invalid{};
+    assert(!world.Alive(invalid));
+    assert(world.GetTransform(invalid)==nullptr);
+    bool rejectedDefault=false;
+    try{
+        world.AddTransform(invalid);
+    }catch(const std::invalid_argument&){
+        rejectedDefault=true;
+    }
+    assert(rejectedDefault);
     auto entity=world.Create();
     assert(world.Alive(entity));
+    auto& originalTransform=world.AddTransform(entity);
+    originalTransform.position={12,24};
+    assert(world.GetTransform(entity)!=nullptr);
     world.Destroy(entity);
     assert(!world.Alive(entity));
+    assert(world.GetTransform(entity)==nullptr);
+    auto replacement=world.Create();
+    assert(replacement.index==entity.index);
+    assert(replacement.generation!=entity.generation);
+    auto& replacementTransform=world.AddTransform(replacement);
+    replacementTransform.position={3,6};
+    assert(world.GetTransform(replacement)!=nullptr);
+    assert(world.GetTransform(entity)==nullptr);
+    bool rejectedStale=false;
+    try{
+        world.AddTransform(entity);
+    }catch(const std::invalid_argument&){
+        rejectedStale=true;
+    }
+    assert(rejectedStale);
     AnimationClip clip{{{{0,0,1,1},.1f},{{1,0,1,1},.1f}},true};
     Animator animator;
     TickAnimator(animator,clip,.11f);
@@ -31,7 +60,6 @@ int main(){
     auto hit=physics.RayCast({0,0},{4,0},Collision::World);
     assert(hit.hit&&hit.body==wall);
     assert(physics.OverlapBox({1.5f,-.5f,1,1},Collision::World));
-
     Box2DPhysicsWorld movementPhysics({0,18.0f});
     movementPhysics.CreateBoxBody({BodyType::Static,{0,2.0f},0},{{5.0f,.5f},1,.7f,Collision::World,~0ull,false});
     BodyID player=movementPhysics.CreateBoxBody({BodyType::Dynamic,{0,.89f},0,true},{{.35f,.6f},1,0.0f,Collision::Player,Collision::World,false});
@@ -49,7 +77,6 @@ int main(){
     assert(motor.body==0&&!motor.grounded);
     motor.Tick(1.0f/60.0f,1.0f,true,true,movementPhysics);
     assert(motor.velocity.LengthSq()==0.0f);
-
     NullAudioSystem nullAudio;
     SoundHandle sound=nullAudio.LoadSound("test.wav");
     assert(sound);
