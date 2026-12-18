@@ -4,6 +4,7 @@
 #include "Engine/Input/InputSystem.h"
 #include "Engine/Physics/Box2DPhysicsWorld.h"
 #include "Engine/Audio/AudioSystem.h"
+#include "Engine/Assets/AssetRegistry.h"
 #include "Game/CharacterMotor2D.h"
 #include <cassert>
 #include <cmath>
@@ -12,6 +13,17 @@ int main(){
     using namespace h2d;
     Vec2 a{3,4};
     assert(a.Length()==5);
+    AssetRegistry assets;
+    assert(assets.Register("")==0);
+    const AssetID hero=assets.Register("Assets/hero.png");
+    const AssetID enemy=assets.Register("Assets/enemy.png");
+    assert(hero!=0);
+    assert(enemy!=0);
+    assert(hero!=enemy);
+    assert(assets.Register("Assets/hero.png")==hero);
+    assert(assets.Path(hero)=="Assets/hero.png");
+    assert(assets.Path(enemy)=="Assets/enemy.png");
+    assert(assets.Path(9999).empty());
     World world;
     Entity invalid{};
     assert(!world.Alive(invalid));
