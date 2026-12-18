@@ -1,4 +1,4 @@
-add_executable(Hyperion2DTests tests.cpp)
+add_executable(Hyperion2DTests tests.cpp ../Game/CharacterMotor2D.cpp)
 target_link_libraries(Hyperion2DTests PRIVATE Hyperion2D)
 target_include_directories(Hyperion2DTests PRIVATE ${PROJECT_SOURCE_DIR})
 target_compile_options(Hyperion2DTests PRIVATE
