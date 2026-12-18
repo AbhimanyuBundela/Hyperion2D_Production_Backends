@@ -39,9 +39,10 @@ int main(int argc,char** argv){
  bool cameraInitialized=false;
  constexpr float followSpeed=6.0f;
  std::uint64_t last=SDL_GetTicks();
- while(running){SDL_Event ev;while(SDL_PollEvent(&ev)){
+ while(running){bool jumpPressed=false;SDL_Event ev;while(SDL_PollEvent(&ev)){
    if(ev.type==SDL_EVENT_QUIT||ev.type==SDL_EVENT_WINDOW_CLOSE_REQUESTED)running=false;
    if(ev.type==SDL_EVENT_KEY_DOWN && ev.key.key==SDLK_ESCAPE)running=false;
+   if(ev.type==SDL_EVENT_KEY_DOWN && ev.key.key==SDLK_SPACE && !ev.key.repeat)jumpPressed=true;
    if(ev.type==SDL_EVENT_KEY_DOWN && ev.key.key==SDLK_F && !ev.key.repeat){
      followPlayer=!followPlayer;
      if(followPlayer)cameraInitialized=false;
@@ -55,8 +56,7 @@ int main(int argc,char** argv){
    float axis=float((keys[SDL_SCANCODE_D]||(followPlayer&&keys[SDL_SCANCODE_RIGHT]))?1:0)-float((keys[SDL_SCANCODE_A]||(followPlayer&&keys[SDL_SCANCODE_LEFT]))?1:0);
    v.x=axis*e.moveSpeed/pixelsPerMeter;
    // Jump only while standing on a surface (ray cast below body).
-   bool jump=keys[SDL_SCANCODE_SPACE];
-   if(jump && std::abs(v.y)<.15f){b2Vec2 pos=b2Body_GetPosition(b.id);b2QueryFilter filter=b2DefaultQueryFilter();
+   if(jumpPressed && std::abs(v.y)<.15f){b2Vec2 pos=b2Body_GetPosition(b.id);b2QueryFilter filter=b2DefaultQueryFilter();
      struct GroundHit{b2BodyId self;bool grounded=false;} hit{b.id,false};
      auto callback=[](b2ShapeId shape,b2Vec2,b2Vec2,float,void* ctx)->float{auto* h=static_cast<GroundHit*>(ctx);if(B2_ID_EQUALS(b2Shape_GetBody(shape),h->self))return -1.f;h->grounded=true;return 0.f;};
      b2World_CastRay(world,{pos.x,pos.y+e.h*.5f/pixelsPerMeter-.01f},{0,.08f},filter,callback,&hit);
