@@ -52,9 +52,10 @@ int main() {
     require(runtime.State() == RuntimeState::Playing, "Runtime did not enter playing state");
     require(runtime.Entities().size() == 2, "Runtime did not copy scene entities");
 
+    const float originalProjectX = project.entities[1].x;
     const float originalProjectY = project.entities[1].y;
     runtime.Update(1.f / 30.f, 1.f, false);
-    require(runtime.Entities()[1].x > player.x, "Player horizontal movement did not update");
+    require(runtime.Entities()[1].x > originalProjectX, "Player horizontal movement did not update");
     require(runtime.Entities()[1].y > player.y, "Physics did not advance the player");
     require(project.entities[1].y == originalProjectY, "Runtime modified editor project data");
 

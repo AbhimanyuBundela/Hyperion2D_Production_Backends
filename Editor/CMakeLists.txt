@@ -8,7 +8,7 @@ add_library(HyperionImGui STATIC
 target_include_directories(HyperionImGui PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends)
 target_link_libraries(HyperionImGui PUBLIC SDL3::SDL3)
 add_executable(Hyperion2DEditor main.cpp ProjectData.cpp TextureLoader.cpp SceneRuntime.cpp)
-target_link_libraries(Hyperion2DEditor PRIVATE HyperionImGui SDL3::SDL3)
+target_link_libraries(Hyperion2DEditor PRIVATE HyperionImGui SDL3::SDL3 box2d)
 target_include_directories(Hyperion2DEditor PRIVATE ${PROJECT_SOURCE_DIR} ${stb_SOURCE_DIR})
 target_compile_definitions(Hyperion2DEditor PRIVATE SDL_MAIN_HANDLED)
 if(WIN32)
