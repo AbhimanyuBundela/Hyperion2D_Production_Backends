@@ -30,7 +30,7 @@ jobs:
 
       - name: Configure (Linux)
         if: runner.os == 'Linux'
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DH2D_BUILD_EDITOR=OFF -DH2D_BUILD_TESTS=ON
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DH2D_BUILD_EDITOR=OFF -DH2D_BUILD_TESTS=ON
 
       - name: Configure (Windows)
         if: runner.os == 'Windows'
