@@ -10,6 +10,16 @@ int main(){
     Vec2 a{3,4};
     assert(a.Length()==5);
     World w;
+    Entity invalid{};
+    assert(!w.Alive(invalid));
+    assert(w.GetTransform(invalid)==nullptr);
+    bool rejectedDefault=false;
+    try{
+        w.AddTransform(invalid);
+    }catch(const std::invalid_argument&){
+        rejectedDefault=true;
+    }
+    assert(rejectedDefault);
     auto e=w.Create();
     assert(w.Alive(e));
     auto& oldTransform=w.AddTransform(e);
