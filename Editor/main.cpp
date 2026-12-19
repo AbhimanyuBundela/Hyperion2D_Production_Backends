@@ -2,6 +2,7 @@
 #include <cmath>
 #include "ProjectData.h"
 #include "SceneRuntime.h"
+#include "SceneCamera.h"
 #include "TextureLoader.h"
 #include <SDL3/SDL.h>
 #include <imgui.h>
@@ -21,6 +22,7 @@ struct Editor {
  std::uint64_t selectedEntity=0,selectedAsset=0;std::unordered_map<std::uint64_t,SDL_Texture*> textures;
  SDL_Renderer* renderer{};
  SceneRuntime runtime;
+ SceneCamera2D camera;
  bool previousJumpDown{};
  void Play(){
   if(!project.Ready()){message="Open a project first";return;}
@@ -38,10 +40,10 @@ struct Editor {
  void ClearTextures(){for(auto& [id,t]:textures)SDL_DestroyTexture(t);textures.clear();}
  void RefreshTextures(){ClearTextures();for(auto& a:project.assets){auto p=project.root/a.relativePath;auto* t=LoadEditorTexture(renderer,p);if(t)textures[a.id]=t;}}
  void Open(bool create){std::string error;bool ok=create?project.Create(folder.data(),projectName.data(),error):project.Open(folder.data(),error);
-  if(ok){selectedEntity=selectedAsset=0;RefreshTextures();message="Project opened: "+project.name;}else message="ERROR: "+error;}
+  if(ok){selectedEntity=selectedAsset=0;camera.Reset();RefreshTextures();message="Project opened: "+project.name;}else message="ERROR: "+error;}
  void Save(){std::string error;message=project.Save(error)?"Project saved successfully":"ERROR: "+error;}
  Entity* Selected(){for(auto& e:project.entities)if(e.id==selectedEntity)return &e;return nullptr;}
- void Draw(){
+ void Draw(float deltaTime){
   ImGui::DockSpaceOverViewport(0,ImGui::GetMainViewport());
   if(ImGui::BeginMainMenuBar()){
    if(ImGui::BeginMenu("File")){if(ImGui::MenuItem("Save Project","Ctrl+S",false,project.Ready()))Save();if(ImGui::MenuItem("New Entity",nullptr,false,project.Ready()))selectedEntity=project.AddEntity().id;ImGui::EndMenu();}
@@ -109,22 +111,74 @@ struct Editor {
     ImGui::TextDisabled("Physics uses 100 pixels per meter. Dynamic bodies need a collider.");
   }else ImGui::TextDisabled("Select an entity");ImGui::End();
   ImGui::EndDisabled();
-  ImGui::Begin("Scene Viewport");ImVec2 origin=ImGui::GetCursorScreenPos();ImVec2 size=ImGui::GetContentRegionAvail();
-  if(size.x<1)size.x=1;if(size.y<1)size.y=1;
-  auto* draw=ImGui::GetWindowDrawList();draw->AddRectFilled(origin,ImVec2(origin.x+size.x,origin.y+size.y),IM_COL32(21,27,39,255));
+  ImGui::Begin("Scene Viewport");
+  ImVec2 origin=ImGui::GetCursorScreenPos();
+  ImVec2 size=ImGui::GetContentRegionAvail();
+  if(size.x<1)size.x=1;
+  if(size.y<1)size.y=1;
+  auto* draw=ImGui::GetWindowDrawList();
+  draw->AddRectFilled(origin,ImVec2(origin.x+size.x,origin.y+size.y),IM_COL32(21,27,39,255));
   const auto& sceneEntities=runtime.State()==RuntimeState::Stopped?project.entities:runtime.Entities();
-  if(project.Ready())for(const auto& e:sceneEntities){ImVec2 p(origin.x+e.x,origin.y+e.y),q(p.x+e.w,p.y+e.h);
-   auto it=textures.find(e.textureId);if(e.sprite && it!=textures.end())draw->AddImage((ImTextureID)(intptr_t)it->second,p,q);
+  const bool mouseOverViewport=ImGui::IsMouseHoveringRect(origin,ImVec2(origin.x+size.x,origin.y+size.y));
+  if(mouseOverViewport && ImGui::GetIO().MouseWheel!=0.f)
+   camera.SetZoom(camera.Zoom()*std::pow(1.1f,ImGui::GetIO().MouseWheel));
+  camera.Update(sceneEntities,deltaTime,1280.f/camera.Zoom(),720.f/camera.Zoom());
+  const ViewportRect viewport=camera.FitViewport(origin.x,origin.y,size.x,size.y);
+  const ImVec2 viewportMin(viewport.x,viewport.y);
+  const ImVec2 viewportMax(viewport.x+viewport.width,viewport.y+viewport.height);
+  draw->AddRectFilled(viewportMin,viewportMax,IM_COL32(21,27,39,255));
+  draw->PushClipRect(viewportMin,viewportMax,true);
+  if(project.Ready())for(const auto& e:sceneEntities){
+   const float x=camera.WorldToScreenX(e.x,viewport);
+   const float y=camera.WorldToScreenY(e.y,viewport);
+   const float w=e.w*viewport.scale;
+   const float h=e.h*viewport.scale;
+   ImVec2 p(x,y);
+   ImVec2 q(p.x+w,p.y+h);
+   auto it=textures.find(e.textureId);
+   if(e.sprite && it!=textures.end())draw->AddImage((ImTextureID)(intptr_t)it->second,p,q);
    else draw->AddRectFilled(p,q,IM_COL32(90,180,175,255));
    draw->AddRect(p,q,e.id==selectedEntity?IM_COL32(255,211,77,255):IM_COL32(90,105,128,255),0,0,e.id==selectedEntity?3.f:1.f);
   }
+  draw->PopClipRect();
   ImGui::InvisibleButton("viewport",size);
   if(runtime.State()==RuntimeState::Stopped && ImGui::IsItemHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left)){
-   ImVec2 m=ImGui::GetMousePos();selectedEntity=0;
-   for(auto it=project.entities.rbegin();it!=project.entities.rend();++it){auto& e=*it;if(m.x>=origin.x+e.x && m.x<=origin.x+e.x+e.w && m.y>=origin.y+e.y && m.y<=origin.y+e.y+e.h){selectedEntity=e.id;break;}}
+   ImVec2 m=ImGui::GetMousePos();
+   selectedEntity=0;
+   if(m.x>=viewport.x && m.x<=viewport.x+viewport.width && m.y>=viewport.y && m.y<=viewport.y+viewport.height){
+    const float worldX=camera.ScreenToWorldX(m.x,viewport);
+    const float worldY=camera.ScreenToWorldY(m.y,viewport);
+    for(auto it=project.entities.rbegin();it!=project.entities.rend();++it){
+     auto& e=*it;
+     if(worldX>=e.x && worldX<=e.x+e.w && worldY>=e.y && worldY<=e.y+e.h){selectedEntity=e.id;break;}
+    }
+   }
   }
-  if(runtime.State()==RuntimeState::Stopped && ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left)){if(auto* e=Selected()){ImVec2 d=ImGui::GetIO().MouseDelta;e->x+=d.x;e->y+=d.y;}}
-  if(ImGui::BeginDragDropTarget()){if(const auto* payload=ImGui::AcceptDragDropPayload("H2D_ASSET")){if(payload->DataSize==sizeof(std::uint64_t)){auto& e=project.AddEntity();e.textureId=*static_cast<const std::uint64_t*>(payload->Data);auto m=ImGui::GetMousePos();e.x=m.x-origin.x;e.y=m.y-origin.y;selectedEntity=e.id;}}ImGui::EndDragDropTarget();}
+  if(runtime.State()==RuntimeState::Stopped && ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left)){
+   ImVec2 m=ImGui::GetMousePos();
+   if(m.x>=viewport.x && m.x<=viewport.x+viewport.width && m.y>=viewport.y && m.y<=viewport.y+viewport.height){
+    if(auto* e=Selected()){
+     ImVec2 d=ImGui::GetIO().MouseDelta;
+     e->x+=d.x/viewport.scale;
+     e->y+=d.y/viewport.scale;
+    }
+   }
+  }
+  if(ImGui::BeginDragDropTarget()){
+   if(const auto* payload=ImGui::AcceptDragDropPayload("H2D_ASSET")){
+    if(payload->DataSize==sizeof(std::uint64_t)){
+     ImVec2 m=ImGui::GetMousePos();
+     if(m.x>=viewport.x && m.x<=viewport.x+viewport.width && m.y>=viewport.y && m.y<=viewport.y+viewport.height){
+      auto& e=project.AddEntity();
+      e.textureId=*static_cast<const std::uint64_t*>(payload->Data);
+      e.x=camera.ScreenToWorldX(m.x,viewport);
+      e.y=camera.ScreenToWorldY(m.y,viewport);
+      selectedEntity=e.id;
+     }
+    }
+   }
+   ImGui::EndDragDropTarget();
+  }
   ImGui::End();
  }
 };
@@ -153,7 +207,7 @@ int main(int argc,char** argv){
   const bool jumpPressed=jumpDown&&!editor.previousJumpDown;
   editor.previousJumpDown=jumpDown;
   if(editor.runtime.State()==RuntimeState::Playing)editor.runtime.Update(deltaTime,horizontalAxis,jumpPressed);
-  ImGui_ImplSDLRenderer3_NewFrame();ImGui_ImplSDL3_NewFrame();ImGui::NewFrame();editor.Draw();ImGui::Render();
+  ImGui_ImplSDLRenderer3_NewFrame();ImGui_ImplSDL3_NewFrame();ImGui::NewFrame();editor.Draw(deltaTime);ImGui::Render();
   SDL_SetRenderDrawColor(renderer,14,18,27,255);SDL_RenderClear(renderer);ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(),renderer);SDL_RenderPresent(renderer);
  }
  editor.ClearTextures();ImGui_ImplSDLRenderer3_Shutdown();ImGui_ImplSDL3_Shutdown();ImGui::DestroyContext();SDL_DestroyRenderer(renderer);SDL_DestroyWindow(window);SDL_Quit();return 0;
